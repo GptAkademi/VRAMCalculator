@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VRAM Calculator - AI Model Memory Analyzer</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=JetBrains+Mono:wght@300;400;600&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="matrix-bg"></div>
+
+    <div class="container">
+        <header class="header">
+            <div class="logo">
+                <span class="logo-icon">⚡</span>
+                <h1>VRAM<span class="highlight">CALC</span></h1>
+            </div>
+            <p class="subtitle">AI Model Memory Requirements Analyzer</p>
+        </header>
+
+        <div class="two-column-layout">
+            <!-- Left Column: Results (sticky) -->
+            <div class="left-column" id="results-column">
+                <div class="results-panel glass-panel" id="results-panel">
+                    <h2 class="results-title">Bellek Gereksinimleri</h2>
+
+                    <div class="result-cards">
+                        <div class="result-card">
+                            <div class="card-icon">💾</div>
+                            <div class="card-content">
+                                <span class="card-label">Model Weights (Ağırlıklar)</span>
+                                <span class="card-value" id="weights-vram">-</span>
+                            </div>
+                        </div>
+
+                        <div class="result-card">
+                            <div class="card-icon">🧠</div>
+                            <div class="card-content">
+                                <span class="card-label">KV Cache (Önbellek)</span>
+                                <span class="card-value" id="kv-cache-vram">-</span>
+                            </div>
+                        </div>
+
+                        <div class="result-card">
+                            <div class="card-icon">⚡</div>
+                            <div class="card-content">
+                                <span class="card-label">Activations (Aktivasyonlar)</span>
+                                <span class="card-value" id="activations-vram">-</span>
+                            </div>
+                        </div>
+
+                        <div class="result-card highlight-card">
+                            <div class="card-icon">🎯</div>
+                            <div class="card-content">
+                                <span class="card-label">Toplam VRAM</span>
+                                <span class="card-value total" id="total-vram">-</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="vram-visualization" id="vram-visualization" style="display: none;">
+                        <div class="viz-label">Bellek Dağılımı</div>
+                        <div class="viz-bar">
+                            <div class="viz-segment weights" id="viz-weights" style="width: 0%">
+                                <span class="viz-label-inline">Weights</span>
+                            </div>
+                            <div class="viz-segment kv-cache" id="viz-kv" style="width: 0%">
+                                <span class="viz-label-inline">KV Cache</span>
+                            </div>
+                            <div class="viz-segment activations" id="viz-activations" style="width: 0%">
+                                <span class="viz-label-inline">Activations</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <p class="results-placeholder" id="results-placeholder">Sonuçları görmek için model dosyası yükleyin ve "VRAM Hesapla" butonuna tıklayın.</p>
+                </div>
+            </div>
+
+            <!-- Right Column: Input -->
+            <div class="right-column">
+                <div class="main-panel glass-panel">
+                    <div class="mode-selector">
+                        <button class="mode-btn active" data-mode="upload">
+                            <span class="icon">📁</span>
+                            Dosya Yükle
+                        </button>
+                        <button class="mode-btn" data-mode="manual">
+                            <span class="icon">⚙️</span>
+                            Manuel Giriş
+                        </button>
+                    </div>
+
+                    <!-- Upload Mode -->
+                    <div class="input-section" id="upload-mode">
+                        <div class="file-size-warning">
+                            <span class="warning-icon">⚠️</span>
+                            <p><strong>Önemli:</strong> Sadece küçük metadata dosyalarını yükleyin (config.json, model.safetensors.index.json).
+                            GB boyutundaki model dosyalarını yüklemeyin!</p>
+                        </div>
+                        <div class="upload-and-settings">
+                            <div class="upload-half">
+                                <div class="upload-area" id="upload-area">
+                                    <div class="upload-icon">↑</div>
+                                    <p class="upload-text">Model metadata dosyalarınızı buraya sürükleyin</p>
+                                    <p class="upload-formats">config.json, model.safetensors.index.json, .gguf</p>
+                                    <input type="file" id="file-input" accept=".json,.gguf,.safetensors" multiple hidden>
+                                    <button class="browse-btn">Dosya Seç (Çoklu)</button>
+                                </div>
+                            </div>
+                            <div class="settings-half">
+                                <div class="input-group">
+                                    <label for="context-length">Context Length (Bağlam Penceresi)</label>
+                                    <input type="number" id="context-length" value="2048" placeholder="2048" />
+                                    <span class="input-hint">Model'in bir seferde işleyeceği maksimum token sayısı.</span>
+                                    <div class="context-warning" id="context-warning" style="display: none;"></div>
+                                </div>
+                                <div class="input-group">
+                                    <label for="batch-size">Batch Size (Parti Boyutu)</label>
+                                    <input type="number" id="batch-size" value="1" placeholder="1" />
+                                    <span class="input-hint">Aynı anda kaç prompt işlenecek. 1 = tek kullanıcı.</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="file-info" id="file-info" style="display: none;">
+                            <div class="file-list" id="file-list"></div>
+                            <button class="clear-all-btn" onclick="clearAllFiles()">Tümünü Temizle</button>
+                        </div>
+                    </div>
+
+                    <!-- Manual Mode -->
+                    <div class="input-section" id="manual-mode" style="display: none;">
+                        <div class="input-grid">
+                            <div class="input-group">
+                                <label for="model-params">Model Parameters (Parametre Sayısı)</label>
+                                <input type="text" id="model-params" placeholder="örn: 7B, 13B, 70B" />
+                                <span class="input-hint">Milyar parametre</span>
+                            </div>
+
+                            <div class="input-group">
+                                <label for="hidden-size">Hidden Size (Gizli Katman Boyutu)</label>
+                                <input type="number" id="hidden-size" placeholder="4096" />
+                                <span class="input-hint">Model'in embedding dimension'ı</span>
+                            </div>
+
+                            <div class="input-group">
+                                <label for="num-layers">Number of Layers (Katman Sayısı)</label>
+                                <input type="number" id="num-layers" placeholder="32" />
+                                <span class="input-hint">Transformer katman sayısı</span>
+                            </div>
+
+                            <div class="input-group">
+                                <label for="vocab-size">Vocabulary Size (Kelime Dağarcığı)</label>
+                                <input type="number" id="vocab-size" placeholder="32000" />
+                                <span class="input-hint">Tokenizer vocab boyutu</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Precision Settings -->
+                    <div class="settings-section">
+                        <div class="precision-grid">
+                            <label class="section-label">Precision / Quantization (Hassasiyet)</label>
+                            <span class="input-hint" style="margin-bottom: 10px; display: block;">Model ağırlıklarının saklanma formatı. Düşük precision = az VRAM ama biraz kalite kaybı.</span>
+                            <div class="precision-options">
+                                <button class="precision-btn" data-precision="fp32">FP32</button>
+                                <button class="precision-btn active" data-precision="fp16">FP16</button>
+                                <button class="precision-btn" data-precision="bf16">BF16</button>
+                                <button class="precision-btn" data-precision="fp8">FP8</button>
+                                <button class="precision-btn" data-precision="int8">INT8</button>
+                                <button class="precision-btn" data-precision="int4">INT4</button>
+                                <button class="precision-btn" data-precision="q8_0">Q8_0</button>
+                                <button class="precision-btn" data-precision="q6_k">Q6_K</button>
+                                <button class="precision-btn" data-precision="q5_k_m">Q5_K_M</button>
+                                <button class="precision-btn" data-precision="q5_k_s">Q5_K_S</button>
+                                <button class="precision-btn" data-precision="q4_k_m">Q4_K_M</button>
+                                <button class="precision-btn" data-precision="q4_k_s">Q4_K_S</button>
+                                <button class="precision-btn" data-precision="q3_k_m">Q3_K_M</button>
+                                <button class="precision-btn" data-precision="q3_k_s">Q3_K_S</button>
+                                <button class="precision-btn" data-precision="q2_k">Q2_K</button>
+                                <button class="precision-btn" data-precision="q2_k_s">Q2_K_S</button>
+                                <button class="precision-btn" data-precision="q1">Q1</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button class="calculate-btn" onclick="calculateVRAM()">
+                        <span class="btn-text">VRAM Hesapla</span>
+                        <span class="btn-glow"></span>
+                    </button>
+                </div>
+
+                <!-- GPU and Breakdown below right column -->
+                <div class="gpu-recommendations glass-panel" id="gpu-recommendations" style="display: none;">
+                    <h3>Önerilen GPU'lar</h3>
+                    <div class="gpu-list" id="gpu-list"></div>
+                </div>
+
+                <div class="detailed-breakdown glass-panel" id="detailed-breakdown" style="display: none;">
+                    <h3>Detaylı Hesaplama</h3>
+                    <div class="breakdown-content"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
