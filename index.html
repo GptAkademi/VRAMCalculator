@@ -61,21 +61,6 @@
                         </div>
                     </div>
 
-                    <div class="vram-visualization" id="vram-visualization" style="display: none;">
-                        <div class="viz-label">Bellek Dağılımı</div>
-                        <div class="viz-bar">
-                            <div class="viz-segment weights" id="viz-weights" style="width: 0%">
-                                <span class="viz-label-inline">Weights</span>
-                            </div>
-                            <div class="viz-segment kv-cache" id="viz-kv" style="width: 0%">
-                                <span class="viz-label-inline">KV Cache</span>
-                            </div>
-                            <div class="viz-segment activations" id="viz-activations" style="width: 0%">
-                                <span class="viz-label-inline">Activations</span>
-                            </div>
-                        </div>
-                    </div>
-
                     <p class="results-placeholder" id="results-placeholder">Sonuçları görmek için model dosyası yükleyin ve "VRAM Hesapla" butonuna tıklayın.</p>
                 </div>
             </div>
@@ -156,6 +141,22 @@
                                 <label for="vocab-size">Vocabulary Size (Kelime Dağarcığı)</label>
                                 <input type="number" id="vocab-size" placeholder="32000" />
                                 <span class="input-hint">Tokenizer vocab boyutu</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Bellek Dağılımı Visualization -->
+                    <div class="vram-visualization" id="vram-visualization" style="display: none;">
+                        <div class="viz-label">Bellek Dağılımı</div>
+                        <div class="viz-bar">
+                            <div class="viz-segment weights" id="viz-weights" style="width: 0%">
+                                <span class="viz-label-inline">Weights</span>
+                            </div>
+                            <div class="viz-segment kv-cache" id="viz-kv" style="width: 0%">
+                                <span class="viz-label-inline">KV Cache</span>
+                            </div>
+                            <div class="viz-segment activations" id="viz-activations" style="width: 0%">
+                                <span class="viz-label-inline">Activations</span>
                             </div>
                         </div>
                     </div>
