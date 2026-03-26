@@ -257,6 +257,85 @@ body {
     color: var(--neon-green);
 }
 
+/* TurboQuant Toggle */
+.turboquant-section {
+    margin-top: 15px;
+    margin-bottom: 15px;
+    padding: 12px 15px;
+    background: rgba(0, 0, 0, 0.3);
+    border-radius: 12px;
+    border: 1px solid rgba(0, 243, 255, 0.15);
+    transition: border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+.turboquant-section:has(input:checked) {
+    border-color: rgba(0, 243, 255, 0.5);
+    box-shadow: 0 0 15px rgba(0, 243, 255, 0.15);
+}
+
+.turboquant-toggle {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    cursor: pointer;
+}
+
+.turboquant-toggle input[type="checkbox"] {
+    display: none;
+}
+
+.turboquant-slider {
+    position: relative;
+    width: 44px;
+    min-width: 44px;
+    height: 24px;
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 12px;
+    transition: background 0.3s ease;
+    margin-top: 2px;
+}
+
+.turboquant-slider::after {
+    content: '';
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 18px;
+    height: 18px;
+    background: rgba(255, 255, 255, 0.5);
+    border-radius: 50%;
+    transition: transform 0.3s ease, background 0.3s ease;
+}
+
+.turboquant-toggle input:checked + .turboquant-slider {
+    background: linear-gradient(135deg, #00f3ff, #0099ff);
+}
+
+.turboquant-toggle input:checked + .turboquant-slider::after {
+    transform: translateX(20px);
+    background: white;
+}
+
+.turboquant-label {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.turboquant-title {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-primary);
+    letter-spacing: 0.5px;
+}
+
+.turboquant-hint {
+    font-size: 11px;
+    color: var(--text-secondary);
+    line-height: 1.4;
+}
+
 /* VRAM Visualization */
 .vram-visualization {
     margin-top: 15px;

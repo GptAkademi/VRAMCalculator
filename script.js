@@ -366,6 +366,17 @@ async function parseSafetensors(file) {
 }
 
 function setupPrecisionSelector() {
+    // Auto-recalculate on context length, batch size, or TurboQuant change
+    document.getElementById('context-length').addEventListener('input', () => {
+        if (hasSufficientInput()) calculateVRAM();
+    });
+    document.getElementById('batch-size').addEventListener('input', () => {
+        if (hasSufficientInput()) calculateVRAM();
+    });
+    document.getElementById('turboquant-enabled').addEventListener('change', () => {
+        if (hasSufficientInput()) calculateVRAM();
+    });
+
     const precisionButtons = document.querySelectorAll('.precision-btn');
     precisionButtons.forEach(btn => {
         btn.addEventListener('click', () => {
@@ -490,7 +501,17 @@ function calculateVRAM() {
         kvDim = hiddenSize;
     }
 
-    const kvCacheGB = (2 * batchSize * contextLength * numLayers * kvDim * kvBytesPerParam) / (1024 ** 3);
+    let kvCacheGB = (2 * batchSize * contextLength * numLayers * kvDim * kvBytesPerParam) / (1024 ** 3);
+
+    // TurboQuant KV Cache Compression
+    // Compresses 16-bit KV cache to ~3.5-bit (4.57x reduction)
+    const turboQuantEnabled = document.getElementById('turboquant-enabled')?.checked;
+    if (turboQuantEnabled) {
+        const originalBits = kvBytesPerParam * 8; // 16 or 32
+        const turboQuantBits = 3.5;
+        const compressionRatio = originalBits / turboQuantBits;
+        kvCacheGB = kvCacheGB / compressionRatio;
+    }
 
     // --- 3. Activations (Rough Estimate) ---
     // Activations = Batch * Context * Hidden * Bytes (Stored for backprop in training, but in inference less)
@@ -518,7 +539,9 @@ function calculateVRAM() {
         contextLength: contextLength,
         batchSize: batchSize,
         precision: selectedPrecision,
-        modelMaxContext: modelMaxContext
+        modelMaxContext: modelMaxContext,
+        turboQuant: turboQuantEnabled,
+        turboQuantRatio: turboQuantEnabled ? (kvBytesPerParam * 8) / 3.5 : 1
     });
 }
 
@@ -554,7 +577,7 @@ function displayResults(results) {
     document.getElementById('detailed-breakdown').style.display = 'block';
 
     document.getElementById('weights-vram').textContent = `${results.weights.toFixed(2)} GB`;
-    document.getElementById('kv-cache-vram').textContent = `${results.kvCache.toFixed(2)} GB`;
+    document.getElementById('kv-cache-vram').innerHTML = `${results.kvCache.toFixed(2)} GB${results.turboQuant ? ' <span style="color: #39ff14; font-size: 0.7em;">TQ</span>' : ''}`;
     document.getElementById('activations-vram').textContent = `${results.activations.toFixed(2)} GB`;
     document.getElementById('total-vram').textContent = `${results.total.toFixed(2)} GB`;
 
@@ -638,8 +661,8 @@ function displayDetailedBreakdown(results) {
             <span class="breakdown-value">${safeFixed(results.weights)} GB</span>
         </div>
         <div class="breakdown-item">
-            <span class="breakdown-label">KV Cache:</span>
-            <span class="breakdown-value">${safeFixed(results.kvCache)} GB</span>
+            <span class="breakdown-label">KV Cache${results.turboQuant ? ' (TurboQuant)' : ''}:</span>
+            <span class="breakdown-value">${safeFixed(results.kvCache)} GB${results.turboQuant ? ' <span style="color: #39ff14; font-size: 0.85em;">(' + results.turboQuantRatio.toFixed(1) + 'x sıkıştırma)</span>' : ''}</span>
         </div>
         <div class="breakdown-item">
             <span class="breakdown-label">Activations (Tahmini):</span>
